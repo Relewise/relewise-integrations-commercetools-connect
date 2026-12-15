@@ -1,15 +1,35 @@
 ---
 name: upgrade-dependencies
-description: Upgrade npm dependencies in the commercetools Connect integration. Use for dependency refreshes and dependency-upgrade PRs in this repository; require a Trello card, coordinate coupled package families, preserve sync invariants, validate the Node job, and deliver a Trello-linked PR.
+description: Inventory or upgrade commercetools Connect npm dependencies in relewise-integrations-commercetools-connect. Use for dependency audits, refreshes and upgrade PRs. Explicit upgrades include validation and shared Trello delivery by default.
 ---
 
 # Upgrade Dependencies
 
+## Upgrade scope and delivery
+
+An explicit upgrade invocation authorizes Trello, commit, push and PR creation by default. Never publish packages, merge or deploy. Respect narrower requests.
+
+- Inventory or audit only: run read-only checks and stop before Git changes or external writes.
+- Local only: skip both handoffs, Trello and remote Git operations. Discover, apply and validate changes within the requested local scope, then report and stop.
+- Resume: verify the existing task, branch, diff and card. Preserve their identifiers and unrelated work. Continue at the first unfinished step, including validation and delivery even if the updated branch now looks current. Skip fresh-run preflight, discovery and branch creation.
+
+### New upgrade
+
+1. Apply repository preflight within scope. When a card is supplied, invoke **Start work** in the global `$deliver-pr-with-trello` skill with that card before discovery.
+2. Check for eligible updates without changing tracked files, using the policies below. Report failed discovery as incomplete. If no updates qualify, record the result on any supplied card and stop without creating a card, branch or PR.
+3. For eligible changes, resolve the run identity before creating anything. Check local and remote branches and all PRs including closed ones. If no card was supplied, invoke **Start work** now. Check matching cards for this repository before creating a new one. Resume a confirmed unfinished run or use the resolved identity for a new run. Require a card before implementation and for every PR.
+
+Use the local start date. Use `chore/upgrade-dependencies-yyyyMMdd`, PR title `chore: upgrade dependencies (yyyy-MM-dd)` and new card title `Upgrade dependencies (yyyy-MM-dd)` with the shared routing prefix. For another independent run that day use the next unused sequence across branches, PRs and cards, e.g. branch ending `-2` and both titles ending `(2026-12-15 #2)`. Never overwrite an existing branch.
+
+### Delivery
+
+After validation, review the diff. Pass only intended dependency and compatibility changes to **Deliver work** in `$deliver-pr-with-trello`, targeting `main`. Supply versions before and after, fixes, deferrals with reasons and validation results for the card and PR. Let the global skill own delivery and review. Report the branch, card and PR links when created.
+
+If the global skill is unavailable, stop before the first required handoff. Ask the user to sync the shared OneDrive folder `Development/Codex/.agents/skills/deliver-pr-with-trello` and expose it globally. On Windows, a directory junction at `$CODEX_HOME/skills/deliver-pr-with-trello` (default `~/.codex/skills/deliver-pr-with-trello`) can point to their local synced skill folder containing `SKILL.md`. Reload skills and resume. Never bypass the handoff.
+
 Upgrade direct runtime and development dependencies in `full-sync` and resolve compatibility changes that are a direct consequence of the upgrade.
 
-## Required input and preflight
-
-Require a Trello card URL before making an upgrade branch or PR. Stop and ask for it when absent.
+## Preflight
 
 From repository root:
 
@@ -61,16 +81,12 @@ npm outdated
 
 For `npm start`, provide valid-shape non-production environment values, verify the compiled server listens on port 8080, and stop it without triggering a live sync. Record remaining outdated packages or audit findings with reasons.
 
-## Commit and pull request
+## Repository PR content
 
-Commit dependency declarations, the regenerated lockfile, and direct compatibility fixes together. Push the monthly branch and open a draft PR to `main`.
-
-The Trello URL must be the first line of the PR description. Include:
+Group dependency declarations, lockfile and direct compatibility fixes together. Include the following in the PR.
 
 - Upgraded packages grouped by family.
 - Compatibility changes.
 - Lockfile regeneration status.
 - Every validation command and result.
 - Remaining outdated packages, audit findings, or constraints.
-
-Return the branch URL and draft PR URL.
