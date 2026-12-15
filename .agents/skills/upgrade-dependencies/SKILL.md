@@ -78,7 +78,7 @@ Pause for direction if compatibility work becomes a business-logic redesign, cha
 
 ## Required validation
 
-From `full-sync`, run and treat failures as blocking:
+From `full-sync`, run all commands below. Treat failures as blocking except for the explicitly qualified audit and outdated results described below:
 
 ```powershell
 npm ci
@@ -88,11 +88,26 @@ npm run format:check
 npm run build
 npm run test:ci
 npm start
-npm audit
-npm outdated
+npm audit --json
+npm audit --omit=dev --json
+npm outdated --json
 ```
 
 For `npm start`, provide valid-shape non-production environment values, verify the compiled server listens on port 8080, and stop it without triggering a live sync. Record remaining outdated packages or audit findings with reasons.
+
+### Audit gate
+
+Capture both complete JSON audit reports and their exit codes from the same final lockfile. Fail closed if either command fails to produce a valid, complete npm audit report, reports an error, or has an unexpected exit code. Exit 1 is a vulnerability result only when the parsed report confirms findings; exit 0 must agree with zero findings. Missing or inconsistent vulnerability details or severity counts are blocking, not evidence of a clean audit.
+
+- Block any production finding, at any severity, in `npm audit --omit=dev --json`.
+- Block every high or critical finding in the full report, including development dependencies.
+- A zero-finding full report passes. Moderate development-only findings may pass only after compatible fixes have been exhausted and the production report has zero findings. Verify the affected dependency paths are development-only; package names or a devDependency declaration alone do not establish this.
+- This exception covers moderate findings only; do not silently extend it to other severities or uncertain dependency scope. Do not use forced updates, incompatible overrides, audit-level changes, or manual transitive version edits to obtain a pass.
+- For an accepted exception, record both reports' severity counts and exit codes, affected tooling and dependency paths, advisory identifiers, compatible-fix investigation and constraints, why the findings qualify, and a concrete follow-up on the existing card and PR. Retain the complete reports as reviewable evidence outside the checkout or with the PR. Re-run both audits after any lockfile change. All other validation and CI gates remain required.
+
+### Outdated results
+
+A normal `npm outdated --json` report (exit 0 with no outdated packages, or exit 1 listing outdated packages) is informational when every remaining package is documented with its repository exclusion or incompatible peer/range constraint. Tool errors, missing or malformed reports, unexpected exit codes, and unexplained eligible updates remain blocking. Preserve Node 24 and all other upgrade exclusions.
 
 ## Repository PR content
 
